@@ -57,14 +57,6 @@ const limiter = rateLimit({
 
 app.use("/api", limiter);
 
-// Home route
-app.get("/", (req, res) => {
-  res.json({
-    success: true,
-    message: "GymOS Backend is running",
-  });
-});
-
 // Health check
 app.get("/api/health", (req, res) => {
   res.json({
