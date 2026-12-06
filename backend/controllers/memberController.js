@@ -1,6 +1,13 @@
 import mongoose from "mongoose";
 import { randomBytes } from "node:crypto";
+
 import Member from "../models/Member.js";
+import Membership from "../models/Membership.js";
+import Payment from "../models/Payment.js";
+import Receipt from "../models/Receipt.js";
+import Attendance from "../models/Attendance.js";
+import Notification from "../models/Notification.js";
+import Enquiry from "../models/Enquiry.js";
 
 // Validate member details
 const validateMember = (data) => {
@@ -316,7 +323,6 @@ export const updateMemberStatus = async (req, res, next) => {
 };
 
 // Assign or remove biometric ID
-
 export const updateBiometricId = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -348,8 +354,6 @@ export const updateBiometricId = async (req, res, next) => {
       });
     }
 
-    // Find member belonging to the current gym
-
     const member = await Member.findOne({
       _id: id,
       gymId: req.gymId,
@@ -363,7 +367,6 @@ export const updateBiometricId = async (req, res, next) => {
     }
 
     // Check duplicate biometric ID
-
     if (value) {
       const existingMember = await Member.findOne({
         gymId: req.gymId,
@@ -402,6 +405,122 @@ export const updateBiometricId = async (req, res, next) => {
       });
     }
 
+    next(error);
+  }
+};
+
+// Delete member
+export const deleteMember = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    // Only gym owner can delete members
+    if (req.user?.role !== "owner") {
+      return res.status(403).json({
+        success: false,
+        message: "Only the gym owner can delete members",
+      });
+    }
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid member ID",
+      });
+    }
+
+    const member = await Member.findOne({
+      _id: id,
+      gymId: req.gymId,
+    });
+
+    if (!member) {
+      return res.status(404).json({
+        success: false,
+        message: "Member not found",
+      });
+    }
+
+    // Protect linked member accounts
+    if (member.userId) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Member has a linked login account. Please deactivate instead.",
+      });
+    }
+
+    // Protect assigned biometric IDs
+    if (member.biometricId) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Remove the assigned biometric ID before deleting this member.",
+      });
+    }
+
+    const filter = {
+      gymId: req.gymId,
+      memberId: member._id,
+    };
+
+    // Check all associated records
+    const [
+      membership,
+      payment,
+      receipt,
+      attendance,
+      notification,
+      enquiry,
+    ] = await Promise.all([
+      Membership.exists(filter),
+      Payment.exists(filter),
+      Receipt.exists(filter),
+      Attendance.exists(filter),
+      Notification.exists(filter),
+
+      Enquiry.exists({
+        gymId: req.gymId,
+        convertedMemberId: member._id,
+      }),
+    ]);
+
+    if (
+      membership ||
+      payment ||
+      receipt ||
+      attendance ||
+      notification ||
+      enquiry
+    ) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Member has existing records. Please deactivate instead.",
+      });
+    }
+
+    // Delete only unlinked members
+    const deletedMember = await Member.findOneAndDelete({
+      _id: member._id,
+      gymId: req.gymId,
+      userId: null,
+      biometricId: null,
+    });
+
+    if (!deletedMember) {
+      return res.status(409).json({
+        success: false,
+        message: "Member could not be deleted",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Member deleted successfully",
+    });
+
+  } catch (error) {
     next(error);
   }
 };

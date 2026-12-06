@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Fingerprint,
+  Trash2,
 } from "lucide-react";
 
 import api from "../../services/api";
@@ -37,6 +38,9 @@ function Members() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
   const [portalMember, setPortalMember] = useState(null);
+
+  const [deletingMember, setDeletingMember] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Fetch members
 
@@ -194,6 +198,52 @@ function Members() {
     fetchMembers();
   };
 
+  // Delete member
+
+  const openDeleteForm = (member) => {
+    setError("");
+    setSuccess("");
+    setDeletingMember(member);
+  };
+
+  const handleDelete = async () => {
+    if (
+      !deletingMember ||
+      deleting ||
+      user?.role !== "owner"
+    ) {
+      return;
+    }
+
+    setDeleting(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      await api.delete(`/members/${deletingMember._id}`);
+
+      setDeletingMember(null);
+      setSuccess("Member deleted successfully.");
+
+      if (members.length === 1 && page > 1) {
+        setPage((prev) => prev - 1);
+      } else {
+        await fetchMembers();
+      }
+
+    } catch (err) {
+      setDeletingMember(null);
+
+      setError(
+        err.response?.data?.message ||
+        "Unable to delete member."
+      );
+
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   // Role-based access
 
   if (!["owner", "receptionist"].includes(user?.role)) {
@@ -213,7 +263,6 @@ function Members() {
       justify-between gap-4">
 
         <div>
-
           <p className="text-lime-400 text-xs tracking-widest">
             MEMBER MANAGEMENT
           </p>
@@ -225,7 +274,6 @@ function Members() {
           <p className="text-neutral-400 mt-2">
             Manage and organize your gym community.
           </p>
-
         </div>
 
         <button
@@ -277,7 +325,7 @@ function Members() {
         </p>
 
         <h2 className="text-4xl font-bold mt-2">
-          {loading ? "..." : error ? "—" : pagination.total}
+          {loading ? "..." : pagination.total}
         </h2>
 
       </div>
@@ -467,6 +515,7 @@ function Members() {
                       <button
                         onClick={() => openEditForm(member)}
                         aria-label={`Edit ${member.name}`}
+                        title="Edit member"
                         className="text-neutral-400
                         hover:text-lime-400"
                       >
@@ -545,6 +594,31 @@ function Members() {
 
                       )}
 
+                      {/* Delete Member */}
+
+                      {user?.role === "owner" && (
+
+                        <button
+                          onClick={() => openDeleteForm(member)}
+                          disabled={deleting || Boolean(member.userId)}
+                          title={
+                            member.userId
+                              ? "Members with linked accounts cannot be deleted"
+                              : "Delete member"
+                          }
+                          aria-label={`Delete ${member.name}`}
+                          className="text-red-400
+                          hover:text-red-300
+                          hover:bg-red-500/10
+                          p-2 rounded-md transition-colors
+                          disabled:opacity-30
+                          disabled:cursor-not-allowed"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+
+                      )}
+
                     </div>
 
                   </td>
@@ -567,7 +641,7 @@ function Members() {
             Loading members...
           </p>
 
-        ) : error ? (
+        ) : members.length === 0 && error ? (
 
           <p className="py-20 text-center text-red-400">
             Unable to load members.
@@ -618,7 +692,7 @@ function Members() {
           <div className="flex gap-2">
 
             <button
-              disabled={page <= 1 || loading}
+              disabled={page <= 1 || loading || deleting}
               onClick={() => setPage((prev) => prev - 1)}
               aria-label="Previous page"
               className="border border-white/10
@@ -629,7 +703,9 @@ function Members() {
 
             <button
               disabled={
-                page >= pagination.totalPages || loading
+                page >= pagination.totalPages ||
+                loading ||
+                deleting
               }
               onClick={() => setPage((prev) => prev + 1)}
               aria-label="Next page"
@@ -666,6 +742,96 @@ function Members() {
           onClose={() => setPortalMember(null)}
           onSuccess={handlePortalSuccess}
         />
+
+      )}
+
+      {/* Delete Confirmation Modal */}
+
+      {deletingMember && (
+
+        <div className="fixed inset-0 z-50
+        bg-black/75 backdrop-blur-sm
+        flex items-center justify-center p-4">
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-member-title"
+            className="w-full max-w-md bg-neutral-900
+            border border-white/10 rounded-2xl
+            p-6 shadow-2xl"
+          >
+
+            <div className="w-12 h-12 rounded-xl
+            bg-red-500/10 text-red-400
+            flex items-center justify-center mb-5">
+
+              <Trash2 size={24} />
+
+            </div>
+
+            <h2
+              id="delete-member-title"
+              className="text-xl font-bold"
+            >
+              Delete Member?
+            </h2>
+
+            <p className="text-neutral-400 text-sm
+            leading-relaxed mt-3">
+
+              Are you sure you want to permanently delete
+              {" "}
+              <strong className="text-white">
+                {deletingMember.name}
+              </strong>
+              ? This action cannot be undone.
+
+            </p>
+
+            <div className="bg-red-500/5
+            border border-red-500/20
+            rounded-lg p-3 mt-5">
+
+              <p className="text-red-400 text-xs leading-relaxed">
+
+                Members with existing memberships, payments,
+                receipts, attendance records or linked accounts
+                cannot be deleted. You can deactivate them instead.
+
+              </p>
+
+            </div>
+
+            <div className="flex gap-3 mt-6">
+
+              <button
+                autoFocus
+                disabled={deleting}
+                onClick={() => setDeletingMember(null)}
+                className="flex-1 border border-white/10
+                rounded-lg px-4 py-3 text-sm
+                hover:bg-white/5 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                disabled={deleting}
+                onClick={handleDelete}
+                className="flex-1 bg-red-600
+                hover:bg-red-500 text-white
+                font-semibold rounded-lg px-4 py-3
+                text-sm disabled:opacity-50"
+              >
+                {deleting ? "Deleting..." : "Delete Member"}
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
 
       )}
 
