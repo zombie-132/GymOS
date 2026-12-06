@@ -32,7 +32,21 @@ const __dirname = path.dirname(__filename);
 const app = express();
 
 // Middleware
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        frameSrc: [
+          "'self'",
+          "https://maps.google.com",
+          "https://www.google.com",
+          "https://maps.google.co.in",
+          "https://www.google.co.in",
+        ],
+      },
+    },
+  })
+);
 
 app.use(
   cors({

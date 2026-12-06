@@ -1,9 +1,12 @@
 import { useState } from "react";
+
 import {
   MapPin,
   Phone,
   Mail,
   MessageCircle,
+  Navigation,
+  ExternalLink,
 } from "lucide-react";
 
 import { useGym } from "../context/GymContext";
@@ -30,6 +33,12 @@ function Contact() {
   const mapQuery = encodeURIComponent(
     `${gym.name}, ${gym.address}`
   );
+
+  const mapUrl =
+    `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+
+  const directionsUrl =
+    `https://www.google.com/maps/dir/?api=1&destination=${mapQuery}`;
 
   function handleChange(e) {
     setForm((prev) => ({
@@ -77,6 +86,7 @@ Message: ${form.message}
         </p>
 
         <h2 className="text-4xl md:text-5xl font-black mt-4 mb-12">
+
           YOUR JOURNEY
 
           <span style={{ color: brandColor }}>
@@ -90,6 +100,8 @@ Message: ${form.message}
           {/* Contact Information */}
 
           <div className="space-y-8">
+
+            {/* Address */}
 
             <div className="flex items-start gap-4">
 
@@ -111,6 +123,8 @@ Message: ${form.message}
               </div>
 
             </div>
+
+            {/* Phone */}
 
             <div className="flex items-start gap-4">
 
@@ -146,6 +160,8 @@ Message: ${form.message}
 
             </div>
 
+            {/* Email */}
+
             <div className="flex items-start gap-4">
 
               <Mail
@@ -172,13 +188,85 @@ Message: ${form.message}
 
             {/* Google Maps */}
 
-            <iframe
-              title={`${gym.name} location`}
-              src={`https://maps.google.com/maps?q=${mapQuery}&output=embed`}
-              className="w-full h-64 border-0"
-              loading="lazy"
-              allowFullScreen
-            />
+            <div className="overflow-hidden rounded-xl
+            border border-white/10 bg-neutral-900">
+
+              <iframe
+                title={`${gym.name} location`}
+                src={`https://maps.google.com/maps?q=${mapQuery}&t=m&z=16&output=embed`}
+                className="w-full h-72 border-0"
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+
+              {/* Map Information */}
+
+              <div className="p-4 space-y-4">
+
+                <div className="flex items-start gap-3">
+
+                  <MapPin
+                    size={20}
+                    style={{ color: brandColor }}
+                    className="shrink-0 mt-1"
+                  />
+
+                  <div>
+
+                    <h3 className="font-semibold">
+                      {gym.name}
+                    </h3>
+
+                    <p className="text-neutral-400 text-sm mt-1">
+                      {gym.address}
+                    </p>
+
+                  </div>
+
+                </div>
+
+                {/* Map Actions */}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                  <a
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ backgroundColor: brandColor }}
+                    className="flex items-center justify-center gap-2
+                    text-black font-bold text-sm py-3 px-4
+                    rounded-lg hover:opacity-90 transition"
+                  >
+
+                    <Navigation size={17} />
+
+                    Get Directions
+
+                  </a>
+
+                  <a
+                    href={mapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-2
+                    border border-white/10 text-white
+                    text-sm py-3 px-4 rounded-lg
+                    hover:bg-white/5 transition"
+                  >
+
+                    <ExternalLink size={17} />
+
+                    Open in Maps
+
+                  </a>
+
+                </div>
+
+              </div>
+
+            </div>
 
           </div>
 
@@ -186,7 +274,8 @@ Message: ${form.message}
 
           <form
             onSubmit={handleSubmit}
-            className="bg-neutral-900 border border-white/10 p-6 md:p-8 space-y-5"
+            className="bg-neutral-900 border border-white/10
+            p-6 md:p-8 space-y-5 h-fit rounded-xl"
           >
 
             <h3 className="text-2xl font-bold">
@@ -196,6 +285,8 @@ Message: ${form.message}
             <p className="text-neutral-400 text-sm">
               Tell us about yourself and your fitness goals.
             </p>
+
+            {/* Name */}
 
             <div>
 
@@ -214,10 +305,14 @@ Message: ${form.message}
                 required
                 maxLength={100}
                 placeholder="Enter your name"
-                className="w-full bg-neutral-950 border border-white/10 p-3 outline-none focus:border-neutral-500"
+                className="w-full bg-neutral-950 border
+                border-white/10 p-3 outline-none
+                focus:border-neutral-500 rounded-md"
               />
 
             </div>
+
+            {/* Phone Number */}
 
             <div>
 
@@ -238,10 +333,14 @@ Message: ${form.message}
                 onChange={handleChange}
                 required
                 placeholder="Enter 10-digit mobile number"
-                className="w-full bg-neutral-950 border border-white/10 p-3 outline-none focus:border-neutral-500"
+                className="w-full bg-neutral-950 border
+                border-white/10 p-3 outline-none
+                focus:border-neutral-500 rounded-md"
               />
 
             </div>
+
+            {/* Fitness Goal */}
 
             <div>
 
@@ -258,7 +357,9 @@ Message: ${form.message}
                 value={form.goal}
                 onChange={handleChange}
                 required
-                className="w-full bg-neutral-950 border border-white/10 p-3 outline-none focus:border-neutral-500"
+                className="w-full bg-neutral-950 border
+                border-white/10 p-3 outline-none
+                focus:border-neutral-500 rounded-md"
               >
 
                 <option value="">Select your goal</option>
@@ -271,6 +372,8 @@ Message: ${form.message}
               </select>
 
             </div>
+
+            {/* Message */}
 
             <div>
 
@@ -289,16 +392,23 @@ Message: ${form.message}
                 rows={4}
                 maxLength={1000}
                 placeholder="Any questions?"
-                className="w-full bg-neutral-950 border border-white/10 p-3 outline-none focus:border-neutral-500 resize-none"
+                className="w-full bg-neutral-950 border
+                border-white/10 p-3 outline-none
+                focus:border-neutral-500 resize-none rounded-md"
               />
 
             </div>
+
+            {/* WhatsApp Button */}
 
             <button
               type="submit"
               disabled={!validPhone}
               style={{ backgroundColor: brandColor }}
-              className="w-full text-black font-bold py-4 flex items-center justify-center gap-3 hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+              className="w-full text-black font-bold py-4
+              flex items-center justify-center gap-3
+              hover:opacity-90 transition cursor-pointer
+              disabled:opacity-50 rounded-lg"
             >
 
               <MessageCircle size={20} />
