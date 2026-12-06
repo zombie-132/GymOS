@@ -36,6 +36,12 @@ app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
+        imgSrc: [
+          "'self'",
+          "data:",
+          "blob:",
+          "https:",
+        ],
         frameSrc: [
           "'self'",
           "https://maps.google.com",
@@ -47,7 +53,6 @@ app.use(
     },
   })
 );
-
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
