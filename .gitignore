@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build files
+dist/
+build/
+coverage/
+
+# Logs
+*.log
+logs/
+
+# Operating system
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Sensitive files
+*.pem
+*.key
+*.bak
