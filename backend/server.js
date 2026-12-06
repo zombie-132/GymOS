@@ -22,7 +22,12 @@ import staffRoutes from "./routes/staffRoutes.js";
 import memberPortalRoutes from "./routes/memberPortalRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
 import publicGymRoutes from "./routes/publicGymRoutes.js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 
@@ -108,6 +113,21 @@ app.use("/api/staff", staffRoutes);
 app.use("/api/member-portal", memberPortalRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/public/gym", publicGymRoutes);
+
+if (process.env.NODE_ENV === "production") {
+  const frontendPath = path.join(
+    __dirname,
+    "../website/dist"
+  );
+
+  app.use(express.static(frontendPath));
+
+  app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
+    res.sendFile(
+      path.join(frontendPath, "index.html")
+    );
+  });
+}
 
 // Invalid routes
 app.use((req, res) => {
